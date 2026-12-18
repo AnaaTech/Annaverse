@@ -1,12 +1,25 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Tidy up common copy-paste mistakes: spaces, quotes, a "NAME=" prefix, a missing https://
+const clean = (v) => String(v || '').trim().replace(/^[A-Z_]+=/, '').replace(/^["']|["']$/g, '').trim();
+let url = clean(import.meta.env.VITE_SUPABASE_URL);
+const key = clean(import.meta.env.VITE_SUPABASE_ANON_KEY);
+if (url && !/^https?:\/\//.test(url)) url = `https://${url}`;
+url = url.replace(/\/+$/, '');
 
-export const syncConfigured = Boolean(url && key);
-export const supabase = syncConfigured
-  ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })
-  : null;
+let client = null;
+export let syncError = '';
+if (url && key) {
+  try {
+    client = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+  } catch (e) {
+    // A bad key or address should never stop the app from opening.
+    syncError = `Sync settings in Vercel look wrong: ${e.message}`;
+    console.error(e);
+  }
+}
+export const supabase = client;
+export const syncConfigured = Boolean(client);
 
 const TABLE = 'arc_state';
 
