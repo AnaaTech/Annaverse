@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { WEEKDAY_NAMES, uid } from '../lib/dates';
 import { EditableList, Section } from '../components/ui';
-import { signIn, signOut, signUp, syncConfigured } from '../lib/sync';
+import { signIn, signOut, signUp, syncConfigured, syncError } from '../lib/sync';
 import { makeDefaultState } from '../data/defaults';
 
 const ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -248,7 +248,7 @@ function Sync() {
     <Section title="Sync">
       <p className={`sync-status ${syncStatus}`}>{STATUS[syncStatus]}</p>
       {!syncConfigured && (
-        <p className="muted">To turn on sync, add your Supabase keys in Vercel.</p>
+        <p className="muted">{syncError || 'To turn on sync, add your Supabase keys in Vercel.'}</p>
       )}
       {syncConfigured && !user && (
         <form className="sign-in" onSubmit={(e) => { e.preventDefault(); run(() => signIn(email.trim(), password)); }}>
