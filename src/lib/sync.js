@@ -27,17 +27,16 @@ export async function pushRemote(userId, state) {
   if (error) throw error;
 }
 
-export async function sendCode(email) {
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
-  });
+export async function signIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
 
-export async function verifyCode(email, token) {
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+export async function signUp(email, password) {
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw error;
+  // If "Confirm email" is still on in Supabase, there is no session yet.
+  return Boolean(data.session);
 }
 
 export async function signOut() {
