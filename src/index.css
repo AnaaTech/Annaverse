@@ -352,3 +352,5 @@ textarea { resize: vertical; }
   .donts-edit .he-row > input { flex-basis: 100%; }
   .donts-edit .he-target { margin-right: auto; }
 }
+
+.sign-in { display: flex; flex-direction: column; gap: 10px; }
