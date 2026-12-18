@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { WEEKDAY_NAMES, uid } from '../lib/dates';
 import { EditableList, Section } from '../components/ui';
-import { sendCode, signOut, syncConfigured, verifyCode } from '../lib/sync';
+import { signIn, signOut, signUp, syncConfigured } from '../lib/sync';
 import { makeDefaultState } from '../data/defaults';
 
 const ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -221,8 +221,7 @@ function WeeklyEditor() {
 function Sync() {
   const { user, syncStatus, reconcile } = useStore();
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -235,36 +234,38 @@ function Sync() {
     error: 'The last sync didn\'t go through. Tap Sync now to try again.',
   };
 
+  const run = async (fn) => {
+    if (!email.trim() || password.length < 6) {
+      setMsg('Enter your email and a password of at least 6 characters.');
+      return;
+    }
+    setBusy(true); setMsg('');
+    try { await fn(); } catch (err) { setMsg(err.message); }
+    setBusy(false);
+  };
+
   return (
     <Section title="Sync">
       <p className={`sync-status ${syncStatus}`}>{STATUS[syncStatus]}</p>
       {!syncConfigured && (
-        <p className="muted">To turn on sync, add your Supabase keys in Vercel. The README walks through it in about 10 minutes.</p>
+        <p className="muted">To turn on sync, add your Supabase keys in Vercel.</p>
       )}
       {syncConfigured && !user && (
-        !sent ? (
-          <form className="add-row" onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true); setMsg('');
-            try { await sendCode(email.trim()); setSent(true); setMsg('Check your email for a 6-digit code.'); }
-            catch (err) { setMsg(`Couldn't send the code: ${err.message}`); }
-            setBusy(false);
-          }}>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Your email" required />
-            <button type="submit" className="btn small" disabled={busy}>Send code</button>
-          </form>
-        ) : (
-          <form className="add-row" onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true); setMsg('');
-            try { await verifyCode(email.trim(), code.trim()); setMsg(''); }
-            catch (err) { setMsg(`That code didn't work: ${err.message}`); }
-            setBusy(false);
-          }}>
-            <input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6-digit code" aria-label="6-digit code" required />
+        <form className="sign-in" onSubmit={(e) => { e.preventDefault(); run(() => signIn(email.trim(), password)); }}>
+          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email" aria-label="Email" required />
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password" aria-label="Password" required />
+          <div className="row-gap">
             <button type="submit" className="btn small" disabled={busy}>Sign in</button>
-          </form>
-        )
+            <button type="button" className="btn ghost small" disabled={busy}
+              onClick={() => run(async () => {
+                const ready = await signUp(email.trim(), password);
+                if (!ready) setMsg('Account created, but Supabase is waiting for email confirmation. Turn off "Confirm email" in Supabase, then sign in.');
+              })}>Create account</button>
+          </div>
+          <p className="muted">First time: tap Create account. On your other device, use Sign in with the same email and password.</p>
+        </form>
       )}
       {msg && <p className="muted">{msg}</p>}
       {user && (
